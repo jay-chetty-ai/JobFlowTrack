@@ -1,8 +1,11 @@
 """CRUD endpoints for job applications."""
 
+import csv
+import io
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from api.schemas.job import (
@@ -16,7 +19,7 @@ from api.schemas.job import (
     StatusHistoryResponse,
 )
 from db.database import get_db
-from db.models import Job, StatusHistory
+from db.models import Job, StatusHistory, ATSScore
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -212,4 +215,61 @@ def get_status_history(job_id: int, db: Session = Depends(get_db)) -> list[Statu
         .filter(StatusHistory.job_id == job_id)
         .order_by(StatusHistory.changed_at.desc())
         .all()
+    )
+
+
+@router.get("/export/csv")
+def export_jobs_csv(db: Session = Depends(get_db)) -> StreamingResponse:
+    """Export all jobs with latest ATS score as CSV.
+
+    Returns a StreamingResponse with CSV content-type headers.
+    """
+    jobs = db.query(Job).order_by(Job.date_applied.desc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    # Header row
+    writer.writerow([
+        "ID", "Company", "Position", "Status", "Source", "Source Detail",
+        "Date Applied", "Location", "Work Type", "Salary Min", "Salary Max",
+        "Job URL", "Resume Used", "ATS Score", "Notes",
+    ])
+
+    for job in jobs:
+        # Get latest ATS score
+        latest_score = (
+            db.query(ATSScore)
+            .filter(ATSScore.job_id == job.id)
+            .order_by(ATSScore.scored_at.desc())
+            .first()
+        )
+        ats_score = latest_score.overall_score if latest_score else ""
+
+        writer.writerow([
+            job.id,
+            job.company,
+            job.position,
+            job.status,
+            job.source,
+            job.source_detail or "",
+            str(job.date_applied),
+            job.location or "",
+            job.work_type or "",
+            job.salary_min or "",
+            job.salary_max or "",
+            job.job_url or "",
+            job.resume_used or "",
+            ats_score,
+            job.notes or "",
+        ])
+
+    output.seek(0)
+
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=jobhawk_export.csv",
+        },
     )

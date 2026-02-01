@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from db.models import Base
 from db.database import get_engine
-from api.routes import jobs, resumes, scoring, emails, analytics
+from api.routes import jobs, resumes, scoring, emails, analytics, drafts, contacts
 
 
 @asynccontextmanager
@@ -30,6 +30,8 @@ app.include_router(resumes.router, prefix="/api/v1")
 app.include_router(scoring.router, prefix="/api/v1")
 app.include_router(emails.router, prefix="/api/v1")
 app.include_router(analytics.router, prefix="/api/v1")
+app.include_router(drafts.router, prefix="/api/v1")
+app.include_router(contacts.router, prefix="/api/v1")
 
 
 @app.get("/health")
