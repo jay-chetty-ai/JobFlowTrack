@@ -18,10 +18,10 @@ Welcome to **JobHawk** — your personal job application tracking dashboard.
 ### Quick Links
 - **📋 Applications** — Manage your job applications
 - **📊 Analytics** — View pipeline metrics *(coming Phase 4)*
-- **🎯 ATS Scorer** — Score your resume against a JD *(coming Phase 2)*
+- **🎯 ATS Scorer** — Score your resume against a JD
 - **📧 Emails** — Monitor recruiter emails *(coming Phase 3)*
 - **✏️ Drafts** — Review AI-generated replies *(coming Phase 4)*
-- **📄 Resumes** — Manage resume versions *(coming Phase 2)*
+- **📄 Resumes** — Manage resume versions
 
 Use the sidebar to navigate between pages.
 """)
