@@ -1,38 +1,82 @@
 version: "3.8"
 
 services:
+  # ── FastAPI Backend ─────────────────────────────────────────────────
   api:
     build:
       context: .
       target: api
     ports:
-      - "8000:8000"
+      - "${JOBHAWK_API_PORT:-8000}:8000"
     volumes:
-      - ./data:/app/data
-      - ./resumes:/app/resumes
+      - jobhawk-data:/app/data
+      - jobhawk-resumes:/app/resumes
+      - jobhawk-backups:/app/backups
+      - jobhawk-logs:/app/logs
+      - ./oauth_tokens:/app/oauth_tokens:ro
     env_file:
       - .env
     environment:
       - JOBHAWK_DATABASE_URL=sqlite:///./data/jobhawk.db
+      - JOBHAWK_RESUME_DIR=/app/resumes
+      - JOBHAWK_BACKUP_DIR=/app/backups
+      - JOBHAWK_LOG_FILE=/app/logs/jobhawk-api.log
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health')"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
-      timeout: 10s
+      timeout: 5s
+      start_period: 10s
       retries: 3
 
+  # ── Streamlit Dashboard ─────────────────────────────────────────────
   dashboard:
     build:
       context: .
       target: dashboard
     ports:
-      - "8501:8501"
+      - "${JOBHAWK_DASHBOARD_PORT:-8501}:8501"
     env_file:
       - .env
+    environment:
+      - JOBHAWK_API_HOST=api
+      - JOBHAWK_API_PORT=8000
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  # ── Email Monitoring Agent ──────────────────────────────────────────
+  email-agent:
+    build:
+      context: .
+      target: agent
+    volumes:
+      - jobhawk-data:/app/data
+      - jobhawk-logs:/app/logs
+      - ./oauth_tokens:/app/oauth_tokens:ro
+    env_file:
+      - .env
+    environment:
+      - JOBHAWK_DATABASE_URL=sqlite:///./data/jobhawk.db
+      - JOBHAWK_LOG_FILE=/app/logs/jobhawk-agent.log
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  data:
-  resumes:
+  jobhawk-data:
+    driver: local
+  jobhawk-resumes:
+    driver: local
+  jobhawk-backups:
+    driver: local
+  jobhawk-logs:
+    driver: local

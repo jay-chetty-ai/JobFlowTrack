@@ -1,7 +1,11 @@
 """LLM provider factory — reads config and returns the appropriate provider."""
 
+import logging
+
 from config.settings import get_settings
 from providers.base import LLMProvider
+
+logger = logging.getLogger("jobhawk.providers.factory")
 
 
 def get_provider() -> LLMProvider:
@@ -18,6 +22,8 @@ def get_provider() -> LLMProvider:
     settings = get_settings()
     provider_name = settings.llm_provider
     model = settings.llm_model
+
+    logger.info(f"Creating LLM provider: {provider_name} (model: {model})")
 
     match provider_name:
         case "gemini":

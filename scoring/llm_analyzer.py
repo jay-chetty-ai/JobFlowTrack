@@ -4,9 +4,12 @@ Uses the providers/ abstraction layer to send resume + JD for semantic analysis.
 """
 
 import json
+import logging
 from dataclasses import dataclass, field
 
 from providers.base import LLMProvider
+
+logger = logging.getLogger("jobhawk.scoring.llm")
 
 
 @dataclass
@@ -75,15 +78,18 @@ async def analyze_with_llm(
     )
 
     try:
+        logger.info(f"Starting LLM analysis (resume: {len(resume_text)} chars, JD: {len(jd_text)} chars)")
         raw_response = await provider.analyze(prompt, context={
             "task": "resume_analysis",
             "resume_length": len(resume_text),
             "jd_length": len(jd_text),
         })
+        logger.info(f"LLM analysis complete (response: {len(raw_response)} chars)")
 
         return _parse_llm_response(raw_response)
 
     except Exception as e:
+        logger.error(f"LLM analysis failed: {e}")
         return LLMAnalysisResult(
             success=False,
             error=f"LLM analysis failed: {str(e)}",

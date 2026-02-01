@@ -1,6 +1,10 @@
 """Google Gemini LLM provider."""
 
+import logging
+
 from providers.base import LLMProvider
+
+logger = logging.getLogger("jobhawk.providers.gemini")
 
 
 class GeminiProvider(LLMProvider):
@@ -17,20 +21,24 @@ class GeminiProvider(LLMProvider):
             import google.generativeai as genai
             genai.configure(api_key=self._api_key)
             self._client = genai.GenerativeModel(self._model_name)
+            logger.info(f"Gemini client initialized with model: {self._model_name}")
         return self._client
 
     async def analyze(self, prompt: str, context: dict | None = None) -> str:
         """Analyze content using Gemini."""
+        logger.debug(f"Gemini analyze request (prompt length: {len(prompt)})")
         client = self._get_client()
         full_prompt = prompt
         if context:
             context_str = "\n".join(f"{k}: {v}" for k, v in context.items())
             full_prompt = f"{context_str}\n\n{prompt}"
         response = client.generate_content(full_prompt)
+        logger.debug(f"Gemini analyze response length: {len(response.text)}")
         return response.text
 
     async def classify(self, text: str, categories: list[str]) -> str:
         """Classify text using Gemini."""
+        logger.debug(f"Gemini classify request ({len(categories)} categories)")
         client = self._get_client()
         prompt = (
             f"Classify the following text into exactly one of these categories: {', '.join(categories)}.\n"

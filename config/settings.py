@@ -45,6 +45,22 @@ class Settings(BaseSettings):
     # Resume Storage
     resume_dir: str = Field(default="./resumes", description="Directory for stored resumes")
 
+    # Logging
+    log_level: str = Field(default="INFO", description="Log level: DEBUG, INFO, WARNING, ERROR, CRITICAL")
+    log_file: str = Field(default="", description="Log file path (enables rotation). Empty = stdout only")
+    log_json: bool = Field(default=True, description="Use JSON log format (True) or plain text (False)")
+
+    # Rate Limiting
+    rate_limit_default: str = Field(default="60/minute", description="Default API rate limit (e.g., '60/minute')")
+    rate_limit_scoring: str = Field(default="10/minute", description="Rate limit for scoring endpoint (LLM calls)")
+
+    # Backup
+    backup_dir: str = Field(default="./backups", description="Directory for database backups")
+    backup_retention: int = Field(default=30, description="Number of backups to retain")
+
+    # Email polling
+    email_poll_interval: int = Field(default=5, description="Email poll interval in minutes")
+
     model_config = {
         "env_prefix": "JOBHAWK_",
         "env_file": ".env",

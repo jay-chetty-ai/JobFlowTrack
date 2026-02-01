@@ -4,8 +4,11 @@ Calls all scoring components and produces a weighted composite score.
 """
 
 import json
+import logging
 import os
 from dataclasses import dataclass, field
+
+logger = logging.getLogger("jobhawk.scoring.engine")
 
 from scoring.resume_parser import extract_text_from_pdf, ParseResult
 from scoring.nlp_analyzer import analyze_text, NLPAnalysis
@@ -114,6 +117,7 @@ async def score_resume(
     if not jd_text or not jd_text.strip():
         return ScoringResult(success=False, error="Job description text is empty")
 
+    logger.info(f"Scoring resume ({len(resume_text)} chars) against JD ({len(jd_text)} chars)")
     weights = _load_weights()
 
     # 1. NLP Analysis
@@ -163,6 +167,8 @@ async def score_resume(
     llm_narrative = ""
     if llm_result and llm_result.success:
         llm_narrative = llm_result.overall_narrative
+
+    logger.info(f"Scoring complete: overall={round(overall, 1)}, keyword={round(keyword_score, 1)}, format={round(format_score, 1)}")
 
     return ScoringResult(
         overall_score=round(overall, 1),
