@@ -1,0 +1,59 @@
+"""Application configuration via environment variables."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic_settings import BaseSettings
+from pydantic import Field
+
+
+class Settings(BaseSettings):
+    """JobHawk application settings. All config via JOBHAWK_ prefixed env vars."""
+
+    # Database
+    database_url: str = Field(default="sqlite:///./jobhawk.db", description="SQLAlchemy database URL")
+
+    # Email
+    email_address: str = Field(default="", description="Dedicated job-search email address")
+
+    # LLM Provider
+    llm_provider: Literal["gemini", "claude", "openai", "ollama"] = Field(
+        default="gemini", description="Active LLM provider"
+    )
+    llm_model: str = Field(default="gemini-2.0-flash", description="LLM model name")
+
+    # API Keys
+    gemini_api_key: str = Field(default="", description="Google Gemini API key")
+    anthropic_api_key: str = Field(default="", description="Anthropic Claude API key")
+    openai_api_key: str = Field(default="", description="OpenAI API key")
+
+    # Ollama
+    ollama_base_url: str = Field(default="http://localhost:11434", description="Ollama server URL")
+
+    # Gmail OAuth2
+    gmail_client_id: str = Field(default="", description="Gmail OAuth2 client ID")
+    gmail_client_secret: str = Field(default="", description="Gmail OAuth2 client secret")
+
+    # Server
+    api_host: str = Field(default="0.0.0.0", description="FastAPI host")
+    api_port: int = Field(default=8000, description="FastAPI port")
+    dashboard_port: int = Field(default=8501, description="Streamlit port")
+
+    # Notifications
+    clawdbot_webhook_url: str = Field(default="", description="Clawdbot webhook URL for WhatsApp notifications")
+
+    # Resume Storage
+    resume_dir: str = Field(default="./resumes", description="Directory for stored resumes")
+
+    model_config = {
+        "env_prefix": "JOBHAWK_",
+        "env_file": ".env",
+        "env_file_encoding": "utf-8",
+        "case_sensitive": False,
+    }
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached settings instance."""
+    return Settings()

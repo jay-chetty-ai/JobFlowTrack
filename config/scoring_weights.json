@@ -1,0 +1,8 @@
+{
+  "keyword_match": 0.40,
+  "skills_match": 0.20,
+  "experience_relevance": 0.15,
+  "format_readability": 0.10,
+  "action_verbs_metrics": 0.10,
+  "education_match": 0.05
+}

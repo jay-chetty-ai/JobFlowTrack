@@ -1,0 +1,22 @@
+{
+  "certifications": [
+    "CISSP", "CCSP", "CISM", "CEH", "OSCP",
+    "CompTIA Security+", "AWS Security Specialty"
+  ],
+  "frameworks": [
+    "NIST", "MITRE ATT&CK", "Zero Trust", "OWASP",
+    "SOC2", "ISO 27001", "FedRAMP"
+  ],
+  "technologies": [
+    "SIEM", "SOAR", "EDR", "DLP", "WAF", "IAM",
+    "PKI", "HSM", "TEE", "SGX", "TDX"
+  ],
+  "concepts": [
+    "Threat modeling", "Incident response", "Pen testing",
+    "Red team", "Cloud security", "Confidential computing"
+  ],
+  "cloud": [
+    "AWS", "Azure", "GCP", "multi-cloud",
+    "CSPM", "CWPP", "CNAPP"
+  ]
+}
