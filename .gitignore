@@ -41,9 +41,11 @@ htmlcov/
 # Resumes (user data)
 resumes/
 
-# OAuth tokens
+# OAuth tokens & credentials
 token.json
 credentials.json
+config/gmail_token.json
+config/gmail_credentials.json
 
 # Docker
 *.log
