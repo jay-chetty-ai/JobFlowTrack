@@ -149,3 +149,39 @@ class JobListResponse(BaseModel):
     total: int
     page: int
     per_page: int
+
+
+# --- URL Extraction Schemas ---
+
+class URLExtractRequest(BaseModel):
+    """Request to extract job data from a URL."""
+    url: str = Field(..., min_length=10, max_length=4096, description="Job posting URL")
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, v: str) -> str:
+        if not v.startswith(("http://", "https://")):
+            raise ValueError("URL must start with http:// or https://")
+        return v.strip()
+
+
+class ExtractedJobData(BaseModel):
+    """Structured job data extracted from a URL."""
+    company: str | None = None
+    position: str | None = None
+    job_url: str | None = None
+    source: str | None = None
+    source_detail: str | None = None
+    salary_min: int | None = None
+    salary_max: int | None = None
+    location: str | None = None
+    work_type: str | None = None
+    jd_text: str | None = None
+
+
+class URLExtractResponse(BaseModel):
+    """Response from URL extraction endpoint."""
+    success: bool
+    data: ExtractedJobData | None = None
+    error: str | None = None
+    warnings: list[str] = []

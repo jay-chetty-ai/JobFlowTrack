@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     # Email polling
     email_poll_interval: int = Field(default=5, description="Email poll interval in minutes")
 
+    # URL Extraction
+    extract_timeout: int = Field(default=15, description="HTTP timeout for URL fetching (seconds)")
+    extract_max_chars: int = Field(default=15000, description="Max page text chars to send to LLM")
+    extract_user_agent: str = Field(
+        default="Mozilla/5.0 (compatible; JobHawk/1.0)",
+        description="User-Agent header for URL fetching"
+    )
+
     model_config = {
         "env_prefix": "JOBHAWK_",
         "env_file": ".env",

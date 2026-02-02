@@ -2,6 +2,7 @@
 
 import csv
 import io
+import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -17,10 +18,14 @@ from api.schemas.job import (
     JobSource,
     StatusHistoryCreate,
     StatusHistoryResponse,
+    URLExtractRequest,
+    URLExtractResponse,
+    ExtractedJobData,
 )
 from db.database import get_db
 from db.models import Job, StatusHistory, ATSScore
 
+logger = logging.getLogger("jobhawk.api.routes.jobs")
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
@@ -273,3 +278,91 @@ def export_jobs_csv(db: Session = Depends(get_db)) -> StreamingResponse:
             "Content-Disposition": "attachment; filename=jobhawk_export.csv",
         },
     )
+
+
+@router.post("/extract-url", response_model=URLExtractResponse, status_code=200)
+async def extract_url(
+    request: URLExtractRequest,
+    db: Session = Depends(get_db)
+) -> URLExtractResponse:
+    """Extract job data from a URL.
+    
+    Fetches the page, extracts content, and uses LLM to parse structured job data.
+    Returns auto-filled data for the job application form.
+    """
+    try:
+        # Import here to avoid circular imports
+        from extraction.fetcher import fetch_job_page
+        from extraction.extractor import extract_job_data
+        from extraction.source_detector import detect_job_source
+        from providers.factory import get_provider
+        
+        # Auto-detect source from URL
+        detected_source = detect_job_source(request.url)
+        
+        # Fetch page content
+        page_content = await fetch_job_page(request.url)
+        
+        if not page_content.success:
+            return URLExtractResponse(
+                success=False,
+                error=page_content.error,
+                data=None,
+                warnings=[]
+            )
+        
+        # Extract structured data using LLM
+        provider = get_provider()
+        extraction_result = await extract_job_data(
+            provider=provider,
+            page_text=page_content.text,
+            url=request.url,
+            detected_source=detected_source
+        )
+        
+        if not extraction_result.success:
+            return URLExtractResponse(
+                success=False,
+                error=extraction_result.error,
+                data=ExtractedJobData(
+                    job_url=request.url,
+                    source=detected_source
+                ),
+                warnings=[]
+            )
+        
+        # Convert to response schema
+        extracted_data = ExtractedJobData(
+            company=extraction_result.data.company,
+            position=extraction_result.data.position,
+            job_url=request.url,  # Always use the request URL
+            source=detected_source,  # Always use detected source
+            source_detail=extraction_result.data.source_detail,
+            salary_min=extraction_result.data.salary_min,
+            salary_max=extraction_result.data.salary_max,
+            location=extraction_result.data.location,
+            work_type=extraction_result.data.work_type,
+            jd_text=extraction_result.data.jd_text,
+        )
+        
+        # Add truncation warning if applicable
+        warnings = extraction_result.warnings.copy()
+        if page_content.truncated:
+            warnings.append("Page content was truncated due to length — full description may not be captured")
+        
+        return URLExtractResponse(
+            success=True,
+            data=extracted_data,
+            error=None,
+            warnings=warnings
+        )
+        
+    except Exception as e:
+        # Log the error but don't expose internals to client
+        logger.error(f"URL extraction failed unexpectedly: {e}")
+        return URLExtractResponse(
+            success=False,
+            error="Internal server error during URL extraction",
+            data=ExtractedJobData(job_url=request.url),
+            warnings=[]
+        )

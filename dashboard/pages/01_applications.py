@@ -27,29 +27,97 @@ sort_order = st.sidebar.selectbox("Order", ["desc", "asc"])
 
 # --- Add New Job ---
 with st.expander("➕ Add New Application", expanded=False):
+    # URL Extraction Section (outside of form)
+    st.markdown("#### 🔗 Auto-Extract from Job URL")
+    
+    col_url, col_btn = st.columns([3, 1])
+    with col_url:
+        extract_url = st.text_input(
+            "Job URL", 
+            placeholder="https://...", 
+            help="Paste a job posting URL to auto-fill form fields",
+            key="extract_url_input"
+        )
+    with col_btn:
+        st.write("")  # Add some vertical space
+        extract_clicked = st.button("🔍 Extract", type="secondary")
+    
+    # Handle URL extraction
+    if extract_clicked and extract_url:
+        with st.spinner("Extracting job details..."):
+            try:
+                response = httpx.post(f"{API_BASE}/jobs/extract-url", json={"url": extract_url}, timeout=30)
+                if response.status_code == 200:
+                    result = response.json()
+                    if result["success"]:
+                        # Store extracted data in session state
+                        st.session_state["extracted_job"] = result["data"]
+                        st.session_state["extract_warnings"] = result["warnings"]
+                        st.session_state["extract_error"] = None
+                        
+                        # Show success message
+                        filled_fields = sum(1 for v in result["data"].values() if v)
+                        st.success(f"⚡ Extracted! {filled_fields} fields auto-filled. Review below ↓")
+                        
+                        # Show warnings if any
+                        for warning in result["warnings"]:
+                            st.warning(f"⚠️ {warning}")
+                    else:
+                        st.error(f"❌ {result['error']}")
+                        # Still store URL for manual entry
+                        st.session_state["extracted_job"] = {"job_url": extract_url}
+                        st.session_state["extract_warnings"] = []
+                        st.session_state["extract_error"] = result["error"]
+                else:
+                    st.error("❌ Failed to extract job details. Server error.")
+                    st.session_state["extracted_job"] = {"job_url": extract_url}
+                    st.session_state["extract_warnings"] = []
+                    st.session_state["extract_error"] = "Server error"
+            except Exception as e:
+                st.error(f"❌ Failed to extract: {str(e)}")
+                st.session_state["extracted_job"] = {"job_url": extract_url}
+                st.session_state["extract_warnings"] = []
+                st.session_state["extract_error"] = str(e)
+    
+    # Get defaults from extracted data if available
+    extracted = st.session_state.get("extracted_job", {})
+    
+    st.markdown("#### 📝 Application Details")
     with st.form("add_job_form"):
         col1, col2 = st.columns(2)
         with col1:
-            company = st.text_input("Company *", max_chars=255)
-            position = st.text_input("Position *", max_chars=255)
-            source = st.selectbox("Source *", SOURCES)
+            company = st.text_input("Company *", value=extracted.get("company") or "", max_chars=255)
+            position = st.text_input("Position *", value=extracted.get("position") or "", max_chars=255)
+            # Auto-select source from extraction, with manual override
+            extracted_source = extracted.get("source")
+            source_index = SOURCES.index(extracted_source) if extracted_source in SOURCES else 0
+            source = st.selectbox("Source *", SOURCES, index=source_index)
             date_applied = st.date_input("Date Applied *", value=date.today())
         with col2:
-            job_url = st.text_input("Job URL")
-            location = st.text_input("Location")
-            work_type = st.selectbox("Work Type", [""] + WORK_TYPES)
+            job_url = st.text_input("Job URL", value=extracted.get("job_url") or "")
+            location = st.text_input("Location", value=extracted.get("location") or "")
+            # Auto-select work type from extraction
+            extracted_work_type = extracted.get("work_type")
+            work_type_options = [""] + WORK_TYPES
+            if extracted_work_type in WORK_TYPES:
+                work_type_index = work_type_options.index(extracted_work_type)
+            else:
+                work_type_index = 0
+            work_type = st.selectbox("Work Type", work_type_options, index=work_type_index)
             status = st.selectbox("Status", STATUSES)
 
         col3, col4 = st.columns(2)
         with col3:
-            salary_min = st.number_input("Salary Min", min_value=0, value=0, step=1000)
-            source_detail = st.text_input("Source Detail (recruiter name, etc.)")
+            salary_min_value = extracted.get("salary_min") or 0
+            salary_min = st.number_input("Salary Min", min_value=0, value=salary_min_value, step=1000)
+            source_detail = st.text_input("Source Detail (recruiter name, etc.)", value=extracted.get("source_detail") or "")
         with col4:
-            salary_max = st.number_input("Salary Max", min_value=0, value=0, step=1000)
+            salary_max_value = extracted.get("salary_max") or 0
+            salary_max = st.number_input("Salary Max", min_value=0, value=salary_max_value, step=1000)
             resume_used = st.text_input("Resume Version Used")
 
         notes = st.text_area("Notes")
-        jd_text = st.text_area("Job Description", height=200)
+        jd_text = st.text_area("Job Description", value=extracted.get("jd_text") or "", height=200)
         cover_letter = st.text_area("Cover Letter")
 
         submitted = st.form_submit_button("Add Application")
@@ -89,6 +157,13 @@ with st.expander("➕ Add New Application", expanded=False):
                     resp = httpx.post(f"{API_BASE}/jobs/", json=payload, timeout=10)
                     if resp.status_code == 201:
                         st.success(f"✅ Added: {company} — {position}")
+                        # Clear extracted data after successful submission
+                        if "extracted_job" in st.session_state:
+                            del st.session_state["extracted_job"]
+                        if "extract_warnings" in st.session_state:
+                            del st.session_state["extract_warnings"]
+                        if "extract_error" in st.session_state:
+                            del st.session_state["extract_error"]
                         st.rerun()
                     else:
                         st.error(f"Error: {resp.json()}")
