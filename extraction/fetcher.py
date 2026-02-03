@@ -26,6 +26,10 @@ class JobPageContent:
 async def fetch_job_page(url: str) -> JobPageContent:
     """Fetch and extract meaningful text from a job posting URL.
     
+    Uses a two-tier fetch strategy:
+    1. Tier 1: httpx fetch (fast, cheap)
+    2. Tier 2: Playwright headless browser (handles JS SPAs) - used as fallback
+    
     Args:
         url: Job posting URL to fetch.
         
@@ -42,6 +46,52 @@ async def fetch_job_page(url: str) -> JobPageContent:
             error="Invalid URL format. Must start with http:// or https://"
         )
     
+    # Tier 1: Try httpx first (fast, cheap)
+    logger.info(f"Tier 1: Fetching URL with httpx: {url}")
+    httpx_result = await _fetch_with_httpx(url, settings)
+    
+    # Check if httpx succeeded with meaningful content
+    if httpx_result.success and len(httpx_result.text.strip()) >= 100:
+        logger.info(f"Tier 1: Successfully extracted {len(httpx_result.text)} characters from {url}")
+        return httpx_result
+    
+    # Tier 2: Fallback to Playwright if enabled and httpx failed or got minimal content
+    if settings.extract_use_playwright:
+        logger.info(f"Tier 2: Falling back to Playwright for {url} (Tier 1 result: success={httpx_result.success}, text_length={len(httpx_result.text.strip())})")
+        playwright_result = await _fetch_with_playwright(url, settings)
+        
+        if playwright_result.success:
+            logger.info(f"Tier 2: Successfully extracted {len(playwright_result.text)} characters from {url}")
+            return playwright_result
+        
+        # Both tiers failed - return combined error message
+        combined_error = f"httpx: {httpx_result.error}; playwright: {playwright_result.error}"
+        return JobPageContent(
+            text="",
+            url=url,
+            success=False,
+            error=f"Both fetch methods failed. {combined_error}"
+        )
+    
+    # Playwright disabled or not available - return original httpx result
+    if not httpx_result.success:
+        logger.warning(f"Playwright fallback disabled. Returning httpx failure: {httpx_result.error}")
+    else:
+        logger.warning(f"Playwright fallback disabled. Returning minimal content from httpx: {len(httpx_result.text)} chars")
+    
+    return httpx_result
+
+
+async def _fetch_with_httpx(url: str, settings) -> JobPageContent:
+    """Fetch page content using httpx (Tier 1 fetch method).
+    
+    Args:
+        url: Job posting URL to fetch.
+        settings: Application settings object.
+        
+    Returns:
+        JobPageContent with extracted text and metadata.
+    """
     headers = {
         "User-Agent": settings.extract_user_agent,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -52,8 +102,6 @@ async def fetch_job_page(url: str) -> JobPageContent:
     }
     
     try:
-        logger.info(f"Fetching URL: {url}")
-        
         async with httpx.AsyncClient(
             timeout=settings.extract_timeout,
             follow_redirects=True,
@@ -96,10 +144,8 @@ async def fetch_job_page(url: str) -> JobPageContent:
                     title=title,
                     url=url,
                     success=False,
-                    error="No meaningful text content found on page. It may require JavaScript to render — try a direct job board link."
+                    error="No meaningful text content found on page. It may require JavaScript to render."
                 )
-            
-            logger.info(f"Successfully extracted {len(text)} characters from {url}")
             
             return JobPageContent(
                 text=text,
@@ -110,7 +156,7 @@ async def fetch_job_page(url: str) -> JobPageContent:
             )
             
     except httpx.TimeoutException:
-        logger.error(f"Timeout fetching {url}")
+        logger.error(f"httpx timeout fetching {url}")
         return JobPageContent(
             text="",
             url=url,
@@ -120,12 +166,12 @@ async def fetch_job_page(url: str) -> JobPageContent:
     
     except httpx.HTTPStatusError as e:
         status = e.response.status_code
-        logger.error(f"HTTP error fetching {url}: {status}")
+        logger.error(f"httpx HTTP error fetching {url}: {status}")
         hint = ""
         if status in (400, 401, 403):
-            hint = " URL may require authentication — try a direct public job board link."
+            hint = " URL may require authentication."
         elif status == 429:
-            hint = " Job board is rate-limiting requests. Try again in a few minutes."
+            hint = " Job board is rate-limiting requests."
         return JobPageContent(
             text="",
             url=url,
@@ -134,7 +180,7 @@ async def fetch_job_page(url: str) -> JobPageContent:
         )
     
     except httpx.ConnectError as e:
-        logger.error(f"Connection error fetching {url}: {e}")
+        logger.error(f"httpx connection error fetching {url}: {e}")
         return JobPageContent(
             text="",
             url=url,
@@ -143,13 +189,126 @@ async def fetch_job_page(url: str) -> JobPageContent:
         )
     
     except Exception as e:
-        logger.error(f"Unexpected error fetching {url}: {e}")
+        logger.error(f"httpx unexpected error fetching {url}: {e}")
         return JobPageContent(
             text="",
             url=url,
             success=False,
             error=f"Unexpected error: {str(e)}"
         )
+
+
+async def _fetch_with_playwright(url: str, settings) -> JobPageContent:
+    """Fetch page content using Playwright headless browser (Tier 2 fetch method).
+    
+    Args:
+        url: Job posting URL to fetch.
+        settings: Application settings object.
+        
+    Returns:
+        JobPageContent with extracted text and metadata.
+    """
+    try:
+        # Lazy import to avoid crashes if playwright isn't installed
+        from playwright.async_api import async_playwright, Error as PlaywrightError, TimeoutError as PlaywrightTimeoutError
+    except ImportError:
+        logger.warning("Playwright not installed. Install with: pip install playwright && playwright install chromium")
+        return JobPageContent(
+            text="",
+            url=url,
+            success=False,
+            error="Playwright not installed. Cannot render JavaScript pages."
+        )
+    
+    browser = None
+    try:
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True)
+            page = await browser.new_page(
+                user_agent=settings.extract_user_agent,
+                locale="en-US",
+                timezone_id="America/New_York"
+            )
+            
+            # Set realistic browser viewport
+            await page.set_viewport_size({"width": 1920, "height": 1080})
+            
+            # Navigate to the page with timeout
+            await page.goto(
+                url, 
+                wait_until="domcontentloaded",
+                timeout=settings.extract_timeout * 1000  # Playwright uses milliseconds
+            )
+            
+            # Wait a bit more for JS rendering
+            await page.wait_for_timeout(2000)  # 2 second additional wait
+            
+            # Get page content and title
+            content = await page.content()
+            title = await page.title()
+            
+            # Parse with BeautifulSoup (reuse existing extraction logic)
+            soup = BeautifulSoup(content, "lxml")
+            text = _extract_job_content(soup)
+            text = _clean_text(text)
+            
+            # Check if content was truncated
+            truncated = len(text) >= settings.extract_max_chars
+            if truncated:
+                text = text[:settings.extract_max_chars]
+                logger.warning(f"Playwright content truncated to {settings.extract_max_chars} characters")
+            
+            if not text.strip():
+                return JobPageContent(
+                    text="",
+                    title=title,
+                    url=url,
+                    success=False,
+                    error="No meaningful text content found after JavaScript rendering."
+                )
+            
+            return JobPageContent(
+                text=text,
+                title=title,
+                url=url,
+                success=True,
+                truncated=truncated
+            )
+            
+    except PlaywrightTimeoutError:
+        logger.error(f"Playwright timeout fetching {url}")
+        return JobPageContent(
+            text="",
+            url=url,
+            success=False,
+            error=f"Playwright timeout after {settings.extract_timeout} seconds"
+        )
+    
+    except PlaywrightError as e:
+        logger.error(f"Playwright error fetching {url}: {e}")
+        return JobPageContent(
+            text="",
+            url=url,
+            success=False,
+            error=f"Playwright error: {str(e)}"
+        )
+    
+    except Exception as e:
+        logger.error(f"Playwright unexpected error fetching {url}: {e}")
+        return JobPageContent(
+            text="",
+            url=url,
+            success=False,
+            error=f"Playwright unexpected error: {str(e)}"
+        )
+    
+    finally:
+        # Ensure browser is always closed
+        if browser:
+            try:
+                await browser.close()
+            except Exception as e:
+                logger.warning(f"Error closing Playwright browser: {e}")
 
 
 def _extract_job_content(soup: BeautifulSoup) -> str:

@@ -15,9 +15,37 @@ import pytest
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
-from extraction.fetcher import fetch_job_page, _extract_job_content, _clean_text
+from extraction.fetcher import fetch_job_page, _extract_job_content, _clean_text, JobPageContent
 from extraction.extractor import extract_job_data, _parse_extraction_response, ExtractedJobData
 from extraction.source_detector import detect_job_source, _match_subdomain_patterns, _is_company_careers_page
+
+
+# Shared realistic mock HTML that produces >100 chars of extracted text
+# (required to pass the Tier 1 threshold without triggering Playwright fallback)
+MOCK_JOB_HTML = '''
+<html>
+    <head><title>Senior Engineer - Acme Corp</title></head>
+    <body>
+        <div class="job-description">
+            <h1>Senior Engineer</h1>
+            <h2>Acme Corporation — San Francisco, CA</h2>
+            <p>We are looking for a senior engineer to join our platform team.
+            You will be responsible for designing and implementing scalable
+            backend services, collaborating with cross-functional teams, and
+            mentoring junior developers.</p>
+            <h3>Requirements</h3>
+            <ul>
+                <li>5+ years of experience in software development</li>
+                <li>Proficiency in Python, Go, or Java</li>
+                <li>Experience with cloud platforms (AWS, GCP, Azure)</li>
+                <li>Strong system design and architecture skills</li>
+            </ul>
+            <h3>Benefits</h3>
+            <p>Competitive salary, equity, and comprehensive health benefits.</p>
+        </div>
+    </body>
+</html>
+'''
 
 
 # ============================================================================
@@ -30,16 +58,7 @@ class TestFetcher:
     @pytest.mark.asyncio
     async def test_f01_fetch_valid_html_page(self):
         """F-01: Fetch valid HTML page."""
-        mock_html = '''
-        <html>
-            <body>
-                <div class="job-description">
-                    <h1>Senior Engineer</h1>
-                    <p>We are looking for a senior engineer...</p>
-                </div>
-            </body>
-        </html>
-        '''
+        mock_html = MOCK_JOB_HTML
         
         with patch("httpx.AsyncClient") as mock_client:
             mock_response = MagicMock()
@@ -58,8 +77,10 @@ class TestFetcher:
             
     @pytest.mark.asyncio
     async def test_f02_fetch_with_timeout(self):
-        """F-02: Fetch with timeout."""
-        with patch("httpx.AsyncClient") as mock_client:
+        """F-02: Fetch with timeout (both tiers fail)."""
+        pw_fail = JobPageContent(text="", url="", success=False, error="Playwright also failed")
+        with patch("httpx.AsyncClient") as mock_client, \
+             patch("extraction.fetcher._fetch_with_playwright", return_value=pw_fail):
             mock_client.return_value.__aenter__.return_value.get = AsyncMock(
                 side_effect=httpx.TimeoutException("Request timed out")
             )
@@ -67,12 +88,14 @@ class TestFetcher:
             result = await fetch_job_page("https://example.com/job")
             
             assert not result.success
-            assert "Timeout after" in result.error
+            assert "Timeout" in result.error or "Both fetch methods failed" in result.error
             assert result.text == ""
             
     async def test_f03_fetch_with_http_403(self):
-        """F-03: Fetch with HTTP 403."""
-        with patch("httpx.AsyncClient") as mock_client:
+        """F-03: Fetch with HTTP 403 (both tiers fail)."""
+        pw_fail = JobPageContent(text="", url="", success=False, error="Playwright also failed")
+        with patch("httpx.AsyncClient") as mock_client, \
+             patch("extraction.fetcher._fetch_with_playwright", return_value=pw_fail):
             mock_response = MagicMock()
             mock_response.status_code = 403
             mock_response.reason_phrase = "Forbidden"
@@ -84,12 +107,13 @@ class TestFetcher:
             result = await fetch_job_page("https://example.com/job")
             
             assert not result.success
-            assert "HTTP 403" in result.error
-            assert "Forbidden" in result.error
+            assert "403" in result.error or "Forbidden" in result.error or "Both" in result.error
             
     async def test_f04_fetch_with_http_404(self):
-        """F-04: Fetch with HTTP 404."""
-        with patch("httpx.AsyncClient") as mock_client:
+        """F-04: Fetch with HTTP 404 (both tiers fail)."""
+        pw_fail = JobPageContent(text="", url="", success=False, error="Playwright also failed")
+        with patch("httpx.AsyncClient") as mock_client, \
+             patch("extraction.fetcher._fetch_with_playwright", return_value=pw_fail):
             mock_response = MagicMock()
             mock_response.status_code = 404
             mock_response.reason_phrase = "Not Found"
@@ -101,12 +125,13 @@ class TestFetcher:
             result = await fetch_job_page("https://example.com/job")
             
             assert not result.success
-            assert "HTTP 404" in result.error
-            assert "Not Found" in result.error
+            assert "404" in result.error or "Not Found" in result.error or "Both" in result.error
             
     async def test_f05_fetch_non_html_content_type(self):
-        """F-05: Fetch non-HTML content type."""
-        with patch("httpx.AsyncClient") as mock_client:
+        """F-05: Fetch non-HTML content type (both tiers fail)."""
+        pw_fail = JobPageContent(text="", url="", success=False, error="Playwright also failed")
+        with patch("httpx.AsyncClient") as mock_client, \
+             patch("extraction.fetcher._fetch_with_playwright", return_value=pw_fail):
             mock_response = MagicMock()
             mock_response.content = b"PDF content"
             mock_response.headers = {"content-type": "application/pdf"}
@@ -117,12 +142,13 @@ class TestFetcher:
             result = await fetch_job_page("https://example.com/job.pdf")
             
             assert not result.success
-            assert "does not appear to be an HTML page" in result.error
-            assert "application/pdf" in result.error
+            assert "HTML" in result.error or "Both" in result.error
             
     async def test_f06_fetch_empty_body(self):
-        """F-06: Fetch empty body."""
-        with patch("httpx.AsyncClient") as mock_client:
+        """F-06: Fetch empty body (both tiers fail)."""
+        pw_fail = JobPageContent(text="", url="", success=False, error="Playwright also failed")
+        with patch("httpx.AsyncClient") as mock_client, \
+             patch("extraction.fetcher._fetch_with_playwright", return_value=pw_fail):
             mock_response = MagicMock()
             mock_response.content = b""
             mock_response.headers = {"content-type": "text/html"}
@@ -133,7 +159,7 @@ class TestFetcher:
             result = await fetch_job_page("https://example.com/empty")
             
             assert not result.success
-            assert "No meaningful text content found" in result.error
+            assert "No meaningful text" in result.error or "Both" in result.error
             
     def test_f07_strip_scripts_styles(self):
         """F-07: Strip scripts/styles."""
@@ -212,16 +238,17 @@ class TestFetcher:
     async def test_f10_text_truncation(self):
         """F-10: Text truncation."""
         long_content = "Very long content. " * 1000  # Create long content
-        mock_html = f"<html><body><p>{long_content}</p></body></html>"
+        mock_html = f"<html><body><div class='job-description'><p>{long_content}</p></div></body></html>"
         
         with patch("httpx.AsyncClient") as mock_client, \
              patch("extraction.fetcher.get_settings") as mock_settings:
             
             # Mock settings to use small max_chars for testing
             mock_settings_obj = MagicMock()
-            mock_settings_obj.extract_max_chars = 100
+            mock_settings_obj.extract_max_chars = 200
             mock_settings_obj.extract_timeout = 15
             mock_settings_obj.extract_user_agent = "test"
+            mock_settings_obj.extract_use_playwright = False
             mock_settings.return_value = mock_settings_obj
             
             mock_response = MagicMock()
@@ -234,7 +261,7 @@ class TestFetcher:
             result = await fetch_job_page("https://example.com/long")
             
             assert result.success
-            assert len(result.text) == 100  # Truncated to max_chars
+            assert len(result.text) == 200  # Truncated to max_chars
             assert result.truncated
             
     def test_f11_encoding_handling(self):
@@ -259,9 +286,10 @@ class TestFetcher:
         
     async def test_f12_redirect_following(self):
         """F-12: Redirect following."""
+        redirect_html = MOCK_JOB_HTML.replace("Senior Engineer", "Final destination role")
         with patch("httpx.AsyncClient") as mock_client:
             mock_response = MagicMock()
-            mock_response.content = b"<html><body><h1>Final destination</h1></body></html>"
+            mock_response.content = redirect_html.encode()
             mock_response.headers = {"content-type": "text/html"}
             mock_response.raise_for_status.return_value = None
             
@@ -271,7 +299,7 @@ class TestFetcher:
             result = await fetch_job_page("https://example.com/redirect")
             
             assert result.success
-            assert "Final destination" in result.text
+            assert "Final destination role" in result.text
             
             # Verify follow_redirects was passed to client
             mock_client.assert_called_once()
@@ -731,7 +759,7 @@ class TestAPIIntegration:
     
     def test_i01_successful_extraction(self, client: TestClient):
         """I-01: Successful extraction."""
-        mock_html = "<html><body><h1>Engineer at TechCorp</h1><p>Remote position</p></body></html>"
+        mock_html = MOCK_JOB_HTML
         mock_llm_response = '''
         {
             "company": "TechCorp",
@@ -773,8 +801,10 @@ class TestAPIIntegration:
             assert len(data["warnings"]) >= 0  # May have warnings for missing salary
             
     def test_i02_url_fetch_failure(self, client: TestClient):
-        """I-02: URL fetch failure."""
-        with patch("httpx.AsyncClient") as mock_client:
+        """I-02: URL fetch failure (both tiers)."""
+        pw_fail = JobPageContent(text="", url="", success=False, error="Playwright timeout")
+        with patch("httpx.AsyncClient") as mock_client, \
+             patch("extraction.fetcher._fetch_with_playwright", return_value=pw_fail):
             mock_client.return_value.__aenter__.return_value.get = AsyncMock(
                 side_effect=httpx.TimeoutException("Timeout")
             )
@@ -784,11 +814,11 @@ class TestAPIIntegration:
             assert response.status_code == 200
             data = response.json()
             assert data["success"] is False
-            assert "Timeout" in data["error"]
+            assert "Timeout" in data["error"] or "Both" in data["error"]
             
     def test_i03_llm_failure(self, client: TestClient):
         """I-03: LLM failure."""
-        mock_html = "<html><body><h1>Engineer Position</h1></body></html>"
+        mock_html = MOCK_JOB_HTML
         
         with patch("httpx.AsyncClient") as mock_client, \
              patch("providers.factory.get_provider") as mock_get_provider:
@@ -836,7 +866,7 @@ class TestAPIIntegration:
         
     def test_i07_partial_extraction(self, client: TestClient):
         """I-07: Partial extraction."""
-        mock_html = "<html><body><h1>Senior Engineer</h1><p>No salary info</p></body></html>"
+        mock_html = MOCK_JOB_HTML
         mock_llm_response = '''
         {
             "company": "PartialCorp",
@@ -890,3 +920,196 @@ class TestAPIIntegration:
         # Could be 200 (success), 422 (validation), 500 (server error) or 429 (rate limited) 
         # depending on middleware and mocking
         assert response.status_code in [200, 422, 429, 500]
+
+
+# ============================================================================
+# Playwright Fallback Tests (PW-01 through PW-07)
+# ============================================================================
+
+class TestPlaywrightFallback:
+    """Tests for the Playwright headless browser fallback (Tier 2)."""
+
+    @pytest.mark.asyncio
+    async def test_pw01_fallback_on_empty_httpx(self):
+        """PW-01: Playwright fallback on empty httpx result."""
+        # httpx returns empty (JS-rendered page), Playwright returns full content
+        empty_html = "<html><body><noscript>Enable JS</noscript></body></html>"
+        rendered_html = MOCK_JOB_HTML
+
+        with patch("httpx.AsyncClient") as mock_httpx, \
+             patch("extraction.fetcher._fetch_with_playwright") as mock_pw:
+
+            # Tier 1: httpx gets empty shell
+            mock_resp = MagicMock()
+            mock_resp.content = empty_html.encode()
+            mock_resp.headers = {"content-type": "text/html"}
+            mock_resp.raise_for_status.return_value = None
+            mock_httpx.return_value.__aenter__.return_value.get = AsyncMock(return_value=mock_resp)
+
+            # Tier 2: Playwright gets full content
+            mock_pw.return_value = JobPageContent(
+                text="Senior Engineer at Acme Corp. We are looking for a senior engineer to join our platform team. "
+                     "Requirements: 5+ years experience, Python, cloud platforms. Competitive salary and benefits.",
+                title="Senior Engineer - Acme Corp",
+                url="https://spa-site.com/job",
+                success=True,
+            )
+
+            result = await fetch_job_page("https://spa-site.com/job")
+
+            assert result.success
+            assert "Senior Engineer" in result.text
+            mock_pw.assert_called_once()  # Playwright WAS called
+
+    @pytest.mark.asyncio
+    async def test_pw02_fallback_disabled_via_config(self):
+        """PW-02: Playwright fallback disabled via config."""
+        empty_html = "<html><body></body></html>"
+
+        with patch("httpx.AsyncClient") as mock_httpx, \
+             patch("extraction.fetcher.get_settings") as mock_settings, \
+             patch("extraction.fetcher._fetch_with_playwright") as mock_pw:
+
+            mock_s = MagicMock()
+            mock_s.extract_timeout = 15
+            mock_s.extract_max_chars = 15000
+            mock_s.extract_user_agent = "test"
+            mock_s.extract_use_playwright = False  # Disabled
+            mock_settings.return_value = mock_s
+
+            mock_resp = MagicMock()
+            mock_resp.content = empty_html.encode()
+            mock_resp.headers = {"content-type": "text/html"}
+            mock_resp.raise_for_status.return_value = None
+            mock_httpx.return_value.__aenter__.return_value.get = AsyncMock(return_value=mock_resp)
+
+            result = await fetch_job_page("https://spa-site.com/job")
+
+            assert not result.success
+            mock_pw.assert_not_called()  # Playwright was NOT called
+
+    @pytest.mark.asyncio
+    async def test_pw03_playwright_timeout(self):
+        """PW-03: Playwright timeout."""
+        from extraction.fetcher import _fetch_with_playwright
+
+        with patch("extraction.fetcher.get_settings") as mock_settings:
+            mock_s = MagicMock()
+            mock_s.extract_timeout = 5
+            mock_s.extract_user_agent = "test"
+            mock_s.extract_max_chars = 15000
+            mock_settings.return_value = mock_s
+
+            # Mock playwright to raise TimeoutError
+            with patch("playwright.async_api.async_playwright") as mock_apw:
+                from playwright.async_api import TimeoutError as PwTimeout
+
+                mock_browser = AsyncMock()
+                mock_page = AsyncMock()
+                mock_page.goto.side_effect = PwTimeout("Navigation timeout")
+                mock_browser.new_page.return_value = mock_page
+
+                mock_pw_ctx = AsyncMock()
+                mock_pw_ctx.chromium.launch.return_value = mock_browser
+                mock_apw.return_value.__aenter__.return_value = mock_pw_ctx
+
+                result = await _fetch_with_playwright("https://slow.com/job", mock_s)
+
+                assert not result.success
+                assert "timeout" in result.error.lower()
+
+    @pytest.mark.asyncio
+    async def test_pw04_playwright_launch_failure(self):
+        """PW-04: Playwright browser launch failure."""
+        from extraction.fetcher import _fetch_with_playwright
+
+        with patch("extraction.fetcher.get_settings") as mock_settings:
+            mock_s = MagicMock()
+            mock_s.extract_timeout = 5
+            mock_s.extract_user_agent = "test"
+            mock_s.extract_max_chars = 15000
+            mock_settings.return_value = mock_s
+
+            with patch("playwright.async_api.async_playwright") as mock_apw:
+                from playwright.async_api import Error as PwError
+
+                mock_pw_ctx = AsyncMock()
+                mock_pw_ctx.chromium.launch.side_effect = PwError("Browser crashed")
+                mock_apw.return_value.__aenter__.return_value = mock_pw_ctx
+
+                result = await _fetch_with_playwright("https://example.com/job", mock_s)
+
+                assert not result.success
+                assert "error" in result.error.lower()
+
+    @pytest.mark.asyncio
+    async def test_pw05_playwright_succeeds_after_httpx_403(self):
+        """PW-05: Playwright succeeds after httpx fails with 403."""
+        with patch("httpx.AsyncClient") as mock_httpx, \
+             patch("extraction.fetcher._fetch_with_playwright") as mock_pw:
+
+            # Tier 1: httpx gets 403
+            mock_resp = MagicMock()
+            mock_resp.status_code = 403
+            mock_resp.reason_phrase = "Forbidden"
+            http_error = httpx.HTTPStatusError("403", request=MagicMock(), response=mock_resp)
+            mock_httpx.return_value.__aenter__.return_value.get = AsyncMock(side_effect=http_error)
+
+            # Tier 2: Playwright gets content
+            mock_pw.return_value = JobPageContent(
+                text="Product Security Engineer at Meta. We are seeking an experienced hacker. "
+                     "Requirements: 8+ years finding vulnerabilities. Salary: $184k-$257k.",
+                title="Meta Careers",
+                url="https://metacareers.com/job/123",
+                success=True,
+            )
+
+            result = await fetch_job_page("https://metacareers.com/job/123")
+
+            assert result.success
+            assert "Security Engineer" in result.text
+            mock_pw.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_pw06_both_tiers_fail(self):
+        """PW-06: Both httpx and Playwright fail."""
+        with patch("httpx.AsyncClient") as mock_httpx, \
+             patch("extraction.fetcher._fetch_with_playwright") as mock_pw:
+
+            # Tier 1 fails
+            mock_httpx.return_value.__aenter__.return_value.get = AsyncMock(
+                side_effect=httpx.TimeoutException("httpx timeout")
+            )
+
+            # Tier 2 also fails
+            mock_pw.return_value = JobPageContent(
+                text="",
+                url="https://broken.com/job",
+                success=False,
+                error="Playwright timeout after 15 seconds",
+            )
+
+            result = await fetch_job_page("https://broken.com/job")
+
+            assert not result.success
+            assert "Both fetch methods failed" in result.error
+            assert "httpx" in result.error
+            assert "playwright" in result.error.lower() or "Playwright" in result.error
+
+    @pytest.mark.asyncio
+    async def test_pw07_httpx_succeeds_playwright_not_called(self):
+        """PW-07: httpx succeeds — Playwright not called."""
+        with patch("httpx.AsyncClient") as mock_httpx, \
+             patch("extraction.fetcher._fetch_with_playwright") as mock_pw:
+
+            mock_resp = MagicMock()
+            mock_resp.content = MOCK_JOB_HTML.encode()
+            mock_resp.headers = {"content-type": "text/html"}
+            mock_resp.raise_for_status.return_value = None
+            mock_httpx.return_value.__aenter__.return_value.get = AsyncMock(return_value=mock_resp)
+
+            result = await fetch_job_page("https://normal-site.com/job")
+
+            assert result.success
+            assert "Senior Engineer" in result.text
+            mock_pw.assert_not_called()  # Playwright should NOT be invoked

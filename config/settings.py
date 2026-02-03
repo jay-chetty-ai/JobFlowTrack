@@ -68,6 +68,7 @@ class Settings(BaseSettings):
         default="Mozilla/5.0 (compatible; JobHawk/1.0)",
         description="User-Agent header for URL fetching"
     )
+    extract_use_playwright: bool = Field(default=True, description="Use Playwright headless browser as fallback for JS-rendered pages")
 
     model_config = {
         "env_prefix": "JOBHAWK_",
