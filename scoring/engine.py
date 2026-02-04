@@ -8,7 +8,7 @@ import logging
 import os
 from dataclasses import dataclass, field
 
-logger = logging.getLogger("jobhawk.scoring.engine")
+logger = logging.getLogger("jobflowtrack.scoring.engine")
 
 from scoring.resume_parser import extract_text_from_pdf, ParseResult
 from scoring.nlp_analyzer import analyze_text, NLPAnalysis

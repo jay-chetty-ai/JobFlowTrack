@@ -175,7 +175,7 @@ class GmailClient:
         if found_write:
             raise AuthenticationError(
                 f"SECURITY VIOLATION: Token has write scopes: {found_write}. "
-                f"JobHawk requires gmail.readonly ONLY. Delete {self._token_file} "
+                f"JobFlowTrack requires gmail.readonly ONLY. Delete {self._token_file} "
                 f"and re-authenticate with read-only scope."
             )
 

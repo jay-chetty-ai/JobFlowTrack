@@ -6,7 +6,7 @@ import pandas as pd
 
 API_BASE = "http://localhost:8000/api/v1"
 
-st.set_page_config(page_title="Analytics - JobHawk", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Analytics - JobFlowTrack", page_icon="📊", layout="wide")
 st.title("📊 Analytics Dashboard")
 
 
@@ -154,7 +154,7 @@ if st.button("Download CSV Export"):
             st.download_button(
                 label="💾 Save CSV",
                 data=resp.content,
-                file_name="jobhawk_export.csv",
+                file_name="jobflowtrack_export.csv",
                 mime="text/csv",
             )
         else:

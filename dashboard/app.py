@@ -1,19 +1,19 @@
-"""JobHawk Streamlit Dashboard — main app entrypoint."""
+"""JobFlowTrack Streamlit Dashboard — main app entrypoint."""
 
 import streamlit as st
 
 st.set_page_config(
-    page_title="JobHawk",
+    page_title="JobFlowTrack",
     page_icon="🦅",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-st.title("🦅 JobHawk")
+st.title("🦅 JobFlowTrack")
 st.subheader("Intelligent Job Application Tracker")
 
 st.markdown("""
-Welcome to **JobHawk** — your personal job application tracking dashboard.
+Welcome to **JobFlowTrack** — your personal job application tracking dashboard.
 
 ### Quick Links
 - **📋 Applications** — Manage your job applications

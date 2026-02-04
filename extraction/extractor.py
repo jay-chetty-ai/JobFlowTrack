@@ -7,7 +7,7 @@ from typing import Optional
 
 from providers.base import LLMProvider
 
-logger = logging.getLogger("jobhawk.extraction.extractor")
+logger = logging.getLogger("jobflowtrack.extraction.extractor")
 
 
 @dataclass

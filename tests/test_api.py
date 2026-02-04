@@ -18,7 +18,7 @@ class TestHealthAndRoot:
     def test_root(self, client: TestClient) -> None:
         resp = client.get("/")
         assert resp.status_code == 200
-        assert resp.json()["app"] == "JobHawk"
+        assert resp.json()["app"] == "JobFlowTrack"
 
 
 class TestCreateJob:

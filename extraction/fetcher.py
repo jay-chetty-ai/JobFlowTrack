@@ -9,7 +9,7 @@ from bs4 import BeautifulSoup
 
 from config.settings import get_settings
 
-logger = logging.getLogger("jobhawk.extraction.fetcher")
+logger = logging.getLogger("jobflowtrack.extraction.fetcher")
 
 
 @dataclass

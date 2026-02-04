@@ -7,7 +7,7 @@ class LLMProvider(ABC):
     """Abstract LLM provider interface.
 
     All LLM providers must implement this interface so they can be
-    swapped via the JOBHAWK_LLM_PROVIDER config without code changes.
+    swapped via the JOBFLOWTRACK_LLM_PROVIDER config without code changes.
     """
 
     @abstractmethod

@@ -142,7 +142,7 @@ class TestErrorHandlers:
         resp = client.get("/")
         assert resp.status_code == 200
         data = resp.json()
-        assert data["app"] == "JobHawk"
+        assert data["app"] == "JobFlowTrack"
         assert data["version"] == "1.0.0"
         assert "health" in data
         assert "ready" in data
@@ -375,9 +375,9 @@ class TestBackupScript:
             conn.close()
 
             env = os.environ.copy()
-            env["JOBHAWK_DATABASE_URL"] = f"sqlite:///{db_path}"
-            env["JOBHAWK_BACKUP_DIR"] = backup_dir
-            env["JOBHAWK_BACKUP_RETENTION"] = "5"
+            env["JOBFLOWTRACK_DATABASE_URL"] = f"sqlite:///{db_path}"
+            env["JOBFLOWTRACK_BACKUP_DIR"] = backup_dir
+            env["JOBFLOWTRACK_BACKUP_RETENTION"] = "5"
 
             result = subprocess.run(
                 [str(script)],
@@ -390,7 +390,7 @@ class TestBackupScript:
             assert result.returncode == 0, f"Backup failed: {result.stderr}"
             assert os.path.isdir(backup_dir)
 
-            backups = list(Path(backup_dir).glob("jobhawk_*.db"))
+            backups = list(Path(backup_dir).glob("jobflowtrack_*.db"))
             assert len(backups) == 1
 
     def test_backup_retention(self):
@@ -412,14 +412,14 @@ class TestBackupScript:
 
             # Create 3 old backups
             for i in range(3):
-                old_file = os.path.join(backup_dir, f"jobhawk_2026010{i}_000000.db")
+                old_file = os.path.join(backup_dir, f"jobflowtrack_2026010{i}_000000.db")
                 with open(old_file, "w") as f:
                     f.write("old")
 
             env = os.environ.copy()
-            env["JOBHAWK_DATABASE_URL"] = f"sqlite:///{db_path}"
-            env["JOBHAWK_BACKUP_DIR"] = backup_dir
-            env["JOBHAWK_BACKUP_RETENTION"] = "2"  # Keep only 2
+            env["JOBFLOWTRACK_DATABASE_URL"] = f"sqlite:///{db_path}"
+            env["JOBFLOWTRACK_BACKUP_DIR"] = backup_dir
+            env["JOBFLOWTRACK_BACKUP_RETENTION"] = "2"  # Keep only 2
 
             result = subprocess.run(
                 [str(script)],
@@ -431,7 +431,7 @@ class TestBackupScript:
 
             assert result.returncode == 0, f"Backup failed: {result.stderr}"
 
-            backups = list(Path(backup_dir).glob("jobhawk_*.db"))
+            backups = list(Path(backup_dir).glob("jobflowtrack_*.db"))
             assert len(backups) == 2, f"Expected 2 backups, got {len(backups)}: {backups}"
 
     def test_backup_missing_db_fails(self):
@@ -441,8 +441,8 @@ class TestBackupScript:
 
         with tempfile.TemporaryDirectory() as tmpdir:
             env = os.environ.copy()
-            env["JOBHAWK_DATABASE_URL"] = f"sqlite:///{tmpdir}/nonexistent.db"
-            env["JOBHAWK_BACKUP_DIR"] = os.path.join(tmpdir, "backups")
+            env["JOBFLOWTRACK_DATABASE_URL"] = f"sqlite:///{tmpdir}/nonexistent.db"
+            env["JOBFLOWTRACK_BACKUP_DIR"] = os.path.join(tmpdir, "backups")
 
             result = subprocess.run(
                 [str(script)],

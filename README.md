@@ -1,4 +1,4 @@
-# 🦅 JobHawk
+# 🦅 JobFlowTrack
 
 **Intelligent Job Application Tracker** with ATS resume scoring, email monitoring, and analytics.
 
@@ -6,7 +6,7 @@
 
 ## Overview
 
-JobHawk is a self-hosted job search management system with three integrated components:
+JobFlowTrack is a self-hosted job search management system with three integrated components:
 
 | Component | Description |
 |-----------|-------------|
@@ -61,7 +61,7 @@ Jay (Browser)  ──────►│  Streamlit   │
 ### 1. Clone and Setup
 
 ```bash
-cd jobhawk
+cd jobflowtrack
 python -m venv venv
 source venv/bin/activate  # Linux/Mac
 pip install -r requirements.txt
@@ -72,9 +72,9 @@ pip install -r requirements.txt
 ```bash
 cp .env.example .env
 # Edit .env — at minimum set:
-#   JOBHAWK_GEMINI_API_KEY (for ATS scoring LLM features)
-#   JOBHAWK_GMAIL_CLIENT_ID/SECRET (for email monitoring)
-#   JOBHAWK_EMAIL_ADDRESS (your job search email)
+#   JOBFLOWTRACK_GEMINI_API_KEY (for ATS scoring LLM features)
+#   JOBFLOWTRACK_GMAIL_CLIENT_ID/SECRET (for email monitoring)
+#   JOBFLOWTRACK_EMAIL_ADDRESS (your job search email)
 ```
 
 ### 3. Run the API
@@ -129,10 +129,10 @@ docker-compose down
 
 | Volume | Purpose |
 |--------|---------|
-| `jobhawk-data` | SQLite database |
-| `jobhawk-resumes` | Uploaded resume PDFs |
-| `jobhawk-backups` | Database backups |
-| `jobhawk-logs` | Application logs |
+| `jobflowtrack-data` | SQLite database |
+| `jobflowtrack-resumes` | Uploaded resume PDFs |
+| `jobflowtrack-backups` | Database backups |
+| `jobflowtrack-logs` | Application logs |
 
 ### Health Checks
 
@@ -162,9 +162,9 @@ The email agent requires Gmail API access (read-only).
 Add to your `.env`:
 
 ```env
-JOBHAWK_GMAIL_CLIENT_ID=your-client-id
-JOBHAWK_GMAIL_CLIENT_SECRET=your-client-secret
-JOBHAWK_EMAIL_ADDRESS=your-job-email@gmail.com
+JOBFLOWTRACK_GMAIL_CLIENT_ID=your-client-id
+JOBFLOWTRACK_GMAIL_CLIENT_SECRET=your-client-secret
+JOBFLOWTRACK_EMAIL_ADDRESS=your-job-email@gmail.com
 ```
 
 ### 4. First-Time Authorization
@@ -177,60 +177,60 @@ The first time the email agent connects, it will open a browser for OAuth consen
 
 ## Configuration Reference
 
-All configuration is via environment variables prefixed `JOBHAWK_`. See [`.env.example`](.env.example) for the complete list.
+All configuration is via environment variables prefixed `JOBFLOWTRACK_`. See [`.env.example`](.env.example) for the complete list.
 
 ### Core
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `JOBHAWK_DATABASE_URL` | SQLAlchemy DB URL | `sqlite:///./jobhawk.db` |
-| `JOBHAWK_API_HOST` | API bind address | `0.0.0.0` |
-| `JOBHAWK_API_PORT` | API port | `8000` |
-| `JOBHAWK_DASHBOARD_PORT` | Dashboard port | `8501` |
-| `JOBHAWK_RESUME_DIR` | Resume storage directory | `./resumes` |
+| `JOBFLOWTRACK_DATABASE_URL` | SQLAlchemy DB URL | `sqlite:///./jobflowtrack.db` |
+| `JOBFLOWTRACK_API_HOST` | API bind address | `0.0.0.0` |
+| `JOBFLOWTRACK_API_PORT` | API port | `8000` |
+| `JOBFLOWTRACK_DASHBOARD_PORT` | Dashboard port | `8501` |
+| `JOBFLOWTRACK_RESUME_DIR` | Resume storage directory | `./resumes` |
 
 ### LLM
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `JOBHAWK_LLM_PROVIDER` | LLM backend: gemini, claude, openai, ollama | `gemini` |
-| `JOBHAWK_LLM_MODEL` | Model name | `gemini-2.0-flash` |
-| `JOBHAWK_GEMINI_API_KEY` | Gemini API key | — |
-| `JOBHAWK_ANTHROPIC_API_KEY` | Claude API key | — |
-| `JOBHAWK_OPENAI_API_KEY` | OpenAI API key | — |
-| `JOBHAWK_OLLAMA_BASE_URL` | Ollama server URL | `http://localhost:11434` |
+| `JOBFLOWTRACK_LLM_PROVIDER` | LLM backend: gemini, claude, openai, ollama | `gemini` |
+| `JOBFLOWTRACK_LLM_MODEL` | Model name | `gemini-2.0-flash` |
+| `JOBFLOWTRACK_GEMINI_API_KEY` | Gemini API key | — |
+| `JOBFLOWTRACK_ANTHROPIC_API_KEY` | Claude API key | — |
+| `JOBFLOWTRACK_OPENAI_API_KEY` | OpenAI API key | — |
+| `JOBFLOWTRACK_OLLAMA_BASE_URL` | Ollama server URL | `http://localhost:11434` |
 
 ### Email
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `JOBHAWK_EMAIL_ADDRESS` | Gmail address to monitor | — |
-| `JOBHAWK_GMAIL_CLIENT_ID` | OAuth2 client ID | — |
-| `JOBHAWK_GMAIL_CLIENT_SECRET` | OAuth2 client secret | — |
-| `JOBHAWK_EMAIL_POLL_INTERVAL` | Poll interval (minutes) | `5` |
-| `JOBHAWK_CLAWDBOT_WEBHOOK_URL` | WhatsApp notification webhook | — |
+| `JOBFLOWTRACK_EMAIL_ADDRESS` | Gmail address to monitor | — |
+| `JOBFLOWTRACK_GMAIL_CLIENT_ID` | OAuth2 client ID | — |
+| `JOBFLOWTRACK_GMAIL_CLIENT_SECRET` | OAuth2 client secret | — |
+| `JOBFLOWTRACK_EMAIL_POLL_INTERVAL` | Poll interval (minutes) | `5` |
+| `JOBFLOWTRACK_CLAWDBOT_WEBHOOK_URL` | WhatsApp notification webhook | — |
 
 ### Logging
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `JOBHAWK_LOG_LEVEL` | DEBUG, INFO, WARNING, ERROR | `INFO` |
-| `JOBHAWK_LOG_FILE` | Log file path (enables rotation) | *(stdout only)* |
-| `JOBHAWK_LOG_JSON` | JSON log format | `true` |
+| `JOBFLOWTRACK_LOG_LEVEL` | DEBUG, INFO, WARNING, ERROR | `INFO` |
+| `JOBFLOWTRACK_LOG_FILE` | Log file path (enables rotation) | *(stdout only)* |
+| `JOBFLOWTRACK_LOG_JSON` | JSON log format | `true` |
 
 ### Rate Limiting
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `JOBHAWK_RATE_LIMIT_DEFAULT` | Default API limit | `60/minute` |
-| `JOBHAWK_RATE_LIMIT_SCORING` | Scoring endpoint limit | `10/minute` |
+| `JOBFLOWTRACK_RATE_LIMIT_DEFAULT` | Default API limit | `60/minute` |
+| `JOBFLOWTRACK_RATE_LIMIT_SCORING` | Scoring endpoint limit | `10/minute` |
 
 ### Backup
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `JOBHAWK_BACKUP_DIR` | Backup directory | `./backups` |
-| `JOBHAWK_BACKUP_RETENTION` | Max backups to keep | `30` |
+| `JOBFLOWTRACK_BACKUP_DIR` | Backup directory | `./backups` |
+| `JOBFLOWTRACK_BACKUP_RETENTION` | Max backups to keep | `30` |
 
 ---
 
@@ -268,7 +268,7 @@ Interactive API docs are available at:
 
 ```bash
 # Daily at 2 AM
-0 2 * * * /path/to/jobhawk/scripts/backup_db.sh
+0 2 * * * /path/to/jobflowtrack/scripts/backup_db.sh
 ```
 
 The script:

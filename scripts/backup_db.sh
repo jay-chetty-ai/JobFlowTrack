@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 #
-# JobHawk Database Backup Script
+# JobFlowTrack Database Backup Script
 #
 # Creates timestamped SQLite backups with configurable retention.
 # Safe for use with cron:
-#   0 2 * * * /path/to/jobhawk/scripts/backup_db.sh
+#   0 2 * * * /path/to/jobflowtrack/scripts/backup_db.sh
 #
 # Environment variables (all optional — sensible defaults):
-#   JOBHAWK_DATABASE_URL  — SQLite DB path (default: sqlite:///./jobhawk.db)
-#   JOBHAWK_BACKUP_DIR    — Backup destination (default: ./backups)
-#   JOBHAWK_BACKUP_RETENTION — Max backups to keep (default: 30)
+#   JOBFLOWTRACK_DATABASE_URL  — SQLite DB path (default: sqlite:///./jobflowtrack.db)
+#   JOBFLOWTRACK_BACKUP_DIR    — Backup destination (default: ./backups)
+#   JOBFLOWTRACK_BACKUP_RETENTION — Max backups to keep (default: 30)
 #
 set -euo pipefail
 
@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
 # Parse DB path from DATABASE_URL (strip sqlite:/// prefix)
-DB_URL="${JOBHAWK_DATABASE_URL:-sqlite:///./jobhawk.db}"
+DB_URL="${JOBFLOWTRACK_DATABASE_URL:-sqlite:///./jobflowtrack.db}"
 DB_PATH="${DB_URL#sqlite:///}"
 
 # Make relative paths relative to project dir
@@ -27,10 +27,10 @@ if [[ "$DB_PATH" != /* ]]; then
     DB_PATH="${PROJECT_DIR}/${DB_PATH}"
 fi
 
-BACKUP_DIR="${JOBHAWK_BACKUP_DIR:-${PROJECT_DIR}/backups}"
-RETENTION="${JOBHAWK_BACKUP_RETENTION:-30}"
+BACKUP_DIR="${JOBFLOWTRACK_BACKUP_DIR:-${PROJECT_DIR}/backups}"
+RETENTION="${JOBFLOWTRACK_BACKUP_RETENTION:-30}"
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
-BACKUP_FILE="${BACKUP_DIR}/jobhawk_${TIMESTAMP}.db"
+BACKUP_FILE="${BACKUP_DIR}/jobflowtrack_${TIMESTAMP}.db"
 
 # ── Preflight Checks ──────────────────────────────────────────────────
 
@@ -61,16 +61,16 @@ echo "Backup complete: $BACKUP_FILE ($BACKUP_SIZE)"
 
 # ── Retention ──────────────────────────────────────────────────────────
 
-BACKUP_COUNT="$(ls -1 "${BACKUP_DIR}"/jobhawk_*.db 2>/dev/null | wc -l)"
+BACKUP_COUNT="$(ls -1 "${BACKUP_DIR}"/jobflowtrack_*.db 2>/dev/null | wc -l)"
 
 if (( BACKUP_COUNT > RETENTION )); then
     DELETE_COUNT=$((BACKUP_COUNT - RETENTION))
     echo "Enforcing retention (keep ${RETENTION}): removing ${DELETE_COUNT} old backup(s)"
 
-    ls -1t "${BACKUP_DIR}"/jobhawk_*.db | tail -n "$DELETE_COUNT" | while read -r old; do
+    ls -1t "${BACKUP_DIR}"/jobflowtrack_*.db | tail -n "$DELETE_COUNT" | while read -r old; do
         echo "  Removing: $(basename "$old")"
         rm -f "$old" "${old}-wal" "${old}-shm"
     done
 fi
 
-echo "Done. Backups in ${BACKUP_DIR}: $(ls -1 "${BACKUP_DIR}"/jobhawk_*.db 2>/dev/null | wc -l) file(s)"
+echo "Done. Backups in ${BACKUP_DIR}: $(ls -1 "${BACKUP_DIR}"/jobflowtrack_*.db 2>/dev/null | wc -l) file(s)"

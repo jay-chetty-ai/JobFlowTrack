@@ -1,8 +1,8 @@
-"""Structured JSON logging configuration for JobHawk.
+"""Structured JSON logging configuration for JobFlowTrack.
 
 Provides:
 - JSON-formatted log output for production
-- Configurable log levels via JOBHAWK_LOG_LEVEL env var
+- Configurable log levels via JOBFLOWTRACK_LOG_LEVEL env var
 - Log rotation via RotatingFileHandler
 - Request/response logging middleware for FastAPI
 """
@@ -117,7 +117,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         if not client_ip and request.client:
             client_ip = request.client.host
 
-        logger = logging.getLogger("jobhawk.api.request")
+        logger = logging.getLogger("jobflowtrack.api.request")
 
         try:
             response = await call_next(request)

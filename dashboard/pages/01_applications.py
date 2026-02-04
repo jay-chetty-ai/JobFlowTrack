@@ -13,7 +13,7 @@ STATUSES = [
 SOURCES = ["company_website", "linkedin", "recruiter", "referral", "indeed", "other"]
 WORK_TYPES = ["remote", "hybrid", "onsite"]
 
-st.set_page_config(page_title="Applications - JobHawk", page_icon="📋", layout="wide")
+st.set_page_config(page_title="Applications - JobFlowTrack", page_icon="📋", layout="wide")
 st.title("📋 Job Applications")
 
 # --- Sidebar Filters ---
@@ -254,6 +254,6 @@ try:
     else:
         st.error(f"API error: {resp.status_code}")
 except httpx.ConnectError:
-    st.error("❌ Cannot connect to the JobHawk API. Make sure the backend is running on port 8000.")
+    st.error("❌ Cannot connect to the JobFlowTrack API. Make sure the backend is running on port 8000.")
 except Exception as e:
     st.error(f"Error: {e}")

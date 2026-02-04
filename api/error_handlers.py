@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-logger = logging.getLogger("jobhawk.api.errors")
+logger = logging.getLogger("jobflowtrack.api.errors")
 
 
 def _error_response(

@@ -1,4 +1,4 @@
-"""Shared test fixtures for JobHawk tests."""
+"""Shared test fixtures for JobFlowTrack tests."""
 
 import os
 import sys

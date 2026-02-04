@@ -14,7 +14,7 @@ from api.error_handlers import register_error_handlers
 from config.logging import setup_logging, RequestLoggingMiddleware
 from config.settings import get_settings
 
-logger = logging.getLogger("jobhawk.api")
+logger = logging.getLogger("jobflowtrack.api")
 
 
 @asynccontextmanager
@@ -29,18 +29,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         json_format=settings.log_json,
     )
 
-    logger.info("JobHawk API starting up", extra={"version": "1.0.0"})
+    logger.info("JobFlowTrack API starting up", extra={"version": "1.0.0"})
 
     Base.metadata.create_all(bind=get_engine())
     logger.info("Database tables initialized")
 
     yield
 
-    logger.info("JobHawk API shutting down")
+    logger.info("JobFlowTrack API shutting down")
 
 
 app = FastAPI(
-    title="JobHawk API",
+    title="JobFlowTrack API",
     description="Intelligent Job Application Tracker — ATS scoring, email monitoring, analytics",
     version="1.0.0",
     lifespan=lifespan,
@@ -90,7 +90,7 @@ app.include_router(contacts.router, prefix="/api/v1")
 def root() -> dict:
     """Root endpoint."""
     return {
-        "app": "JobHawk",
+        "app": "JobFlowTrack",
         "version": "1.0.0",
         "docs": "/docs",
         "health": "/health",

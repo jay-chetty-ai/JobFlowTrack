@@ -613,7 +613,7 @@ class TestCSVExport:
         resp = client.get("/api/v1/jobs/export/csv")
         assert resp.status_code == 200
         assert resp.headers["content-type"] == "text/csv; charset=utf-8"
-        assert "jobhawk_export.csv" in resp.headers["content-disposition"]
+        assert "jobflowtrack_export.csv" in resp.headers["content-disposition"]
 
         # Parse CSV
         reader = csv.reader(io.StringIO(resp.text))

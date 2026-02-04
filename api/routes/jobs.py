@@ -25,7 +25,7 @@ from api.schemas.job import (
 from db.database import get_db
 from db.models import Job, StatusHistory, ATSScore
 
-logger = logging.getLogger("jobhawk.api.routes.jobs")
+logger = logging.getLogger("jobflowtrack.api.routes.jobs")
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
@@ -275,7 +275,7 @@ def export_jobs_csv(db: Session = Depends(get_db)) -> StreamingResponse:
         iter([output.getvalue()]),
         media_type="text/csv",
         headers={
-            "Content-Disposition": "attachment; filename=jobhawk_export.csv",
+            "Content-Disposition": "attachment; filename=jobflowtrack_export.csv",
         },
     )
 

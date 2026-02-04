@@ -5,7 +5,7 @@ import httpx
 
 API_BASE = "http://localhost:8000/api/v1"
 
-st.set_page_config(page_title="Drafts - JobHawk", page_icon="✏️", layout="wide")
+st.set_page_config(page_title="Drafts - JobFlowTrack", page_icon="✏️", layout="wide")
 st.title("✏️ Draft Responses")
 
 DRAFT_STATUSES = ["pending", "approved", "discarded"]
@@ -151,6 +151,6 @@ try:
     else:
         st.error(f"API error: {resp.status_code}")
 except httpx.ConnectError:
-    st.error("❌ Cannot connect to the JobHawk API. Make sure the backend is running on port 8000.")
+    st.error("❌ Cannot connect to the JobFlowTrack API. Make sure the backend is running on port 8000.")
 except Exception as e:
     st.error(f"Error: {e}")

@@ -5,13 +5,13 @@ import logging
 from config.settings import get_settings
 from providers.base import LLMProvider
 
-logger = logging.getLogger("jobhawk.providers.factory")
+logger = logging.getLogger("jobflowtrack.providers.factory")
 
 
 def get_provider() -> LLMProvider:
     """Create and return the configured LLM provider.
 
-    Reads JOBHAWK_LLM_PROVIDER from config and instantiates the matching provider.
+    Reads JOBFLOWTRACK_LLM_PROVIDER from config and instantiates the matching provider.
 
     Returns:
         An LLMProvider instance ready to use.

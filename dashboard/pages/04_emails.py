@@ -3,7 +3,7 @@
 import streamlit as st
 import requests
 
-st.set_page_config(page_title="Emails - JobHawk", page_icon="📧", layout="wide")
+st.set_page_config(page_title="Emails - JobFlowTrack", page_icon="📧", layout="wide")
 st.title("📧 Email Monitor")
 
 API_URL = "http://localhost:8000/api/v1"

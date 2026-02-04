@@ -4,7 +4,7 @@ import logging
 
 from providers.base import LLMProvider
 
-logger = logging.getLogger("jobhawk.providers.gemini")
+logger = logging.getLogger("jobflowtrack.providers.gemini")
 
 
 class GeminiProvider(LLMProvider):

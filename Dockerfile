@@ -1,4 +1,4 @@
-# ── JobHawk Multi-Stage Dockerfile ─────────────────────────────────────
+# ── JobFlowTrack Multi-Stage Dockerfile ─────────────────────────────────────
 #
 # Targets:
 #   api       — FastAPI backend (default)
@@ -6,9 +6,9 @@
 #   agent     — Email monitoring agent
 #
 # Build:
-#   docker build --target api -t jobhawk-api .
-#   docker build --target dashboard -t jobhawk-dashboard .
-#   docker build --target agent -t jobhawk-agent .
+#   docker build --target api -t jobflowtrack-api .
+#   docker build --target dashboard -t jobflowtrack-dashboard .
+#   docker build --target agent -t jobflowtrack-agent .
 
 # ── Stage 1: Base ─────────────────────────────────────────────────────
 FROM python:3.12-slim AS base
@@ -37,11 +37,11 @@ FROM base AS api
 
 EXPOSE 8000
 
-ENV JOBHAWK_DATABASE_URL=sqlite:///./data/jobhawk.db \
-    JOBHAWK_RESUME_DIR=/app/resumes \
-    JOBHAWK_BACKUP_DIR=/app/backups \
-    JOBHAWK_LOG_FILE=/app/logs/jobhawk-api.log \
-    JOBHAWK_LOG_LEVEL=INFO
+ENV JOBFLOWTRACK_DATABASE_URL=sqlite:///./data/jobflowtrack.db \
+    JOBFLOWTRACK_RESUME_DIR=/app/resumes \
+    JOBFLOWTRACK_BACKUP_DIR=/app/backups \
+    JOBFLOWTRACK_LOG_FILE=/app/logs/jobflowtrack-api.log \
+    JOBFLOWTRACK_LOG_LEVEL=INFO
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
@@ -53,8 +53,8 @@ FROM base AS dashboard
 
 EXPOSE 8501
 
-ENV JOBHAWK_API_HOST=api \
-    JOBHAWK_API_PORT=8000
+ENV JOBFLOWTRACK_API_HOST=api \
+    JOBFLOWTRACK_API_PORT=8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD curl -f http://localhost:8501/_stcore/health || exit 1
@@ -68,9 +68,9 @@ CMD ["streamlit", "run", "dashboard/app.py", \
 # ── Stage 4: Email Agent ─────────────────────────────────────────────
 FROM base AS agent
 
-ENV JOBHAWK_DATABASE_URL=sqlite:///./data/jobhawk.db \
-    JOBHAWK_LOG_FILE=/app/logs/jobhawk-agent.log \
-    JOBHAWK_LOG_LEVEL=INFO \
-    JOBHAWK_EMAIL_POLL_INTERVAL=5
+ENV JOBFLOWTRACK_DATABASE_URL=sqlite:///./data/jobflowtrack.db \
+    JOBFLOWTRACK_LOG_FILE=/app/logs/jobflowtrack-agent.log \
+    JOBFLOWTRACK_LOG_LEVEL=INFO \
+    JOBFLOWTRACK_EMAIL_POLL_INTERVAL=5
 
 CMD ["python", "-m", "email_agent.monitor"]

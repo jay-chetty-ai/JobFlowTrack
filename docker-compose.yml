@@ -7,20 +7,20 @@ services:
       context: .
       target: api
     ports:
-      - "${JOBHAWK_API_PORT:-8000}:8000"
+      - "${JOBFLOWTRACK_API_PORT:-8000}:8000"
     volumes:
-      - jobhawk-data:/app/data
-      - jobhawk-resumes:/app/resumes
-      - jobhawk-backups:/app/backups
-      - jobhawk-logs:/app/logs
+      - jobflowtrack-data:/app/data
+      - jobflowtrack-resumes:/app/resumes
+      - jobflowtrack-backups:/app/backups
+      - jobflowtrack-logs:/app/logs
       - ./oauth_tokens:/app/oauth_tokens:ro
     env_file:
       - .env
     environment:
-      - JOBHAWK_DATABASE_URL=sqlite:///./data/jobhawk.db
-      - JOBHAWK_RESUME_DIR=/app/resumes
-      - JOBHAWK_BACKUP_DIR=/app/backups
-      - JOBHAWK_LOG_FILE=/app/logs/jobhawk-api.log
+      - JOBFLOWTRACK_DATABASE_URL=sqlite:///./data/jobflowtrack.db
+      - JOBFLOWTRACK_RESUME_DIR=/app/resumes
+      - JOBFLOWTRACK_BACKUP_DIR=/app/backups
+      - JOBFLOWTRACK_LOG_FILE=/app/logs/jobflowtrack-api.log
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -35,12 +35,12 @@ services:
       context: .
       target: dashboard
     ports:
-      - "${JOBHAWK_DASHBOARD_PORT:-8501}:8501"
+      - "${JOBFLOWTRACK_DASHBOARD_PORT:-8501}:8501"
     env_file:
       - .env
     environment:
-      - JOBHAWK_API_HOST=api
-      - JOBHAWK_API_PORT=8000
+      - JOBFLOWTRACK_API_HOST=api
+      - JOBFLOWTRACK_API_PORT=8000
     depends_on:
       api:
         condition: service_healthy
@@ -58,25 +58,25 @@ services:
       context: .
       target: agent
     volumes:
-      - jobhawk-data:/app/data
-      - jobhawk-logs:/app/logs
+      - jobflowtrack-data:/app/data
+      - jobflowtrack-logs:/app/logs
       - ./oauth_tokens:/app/oauth_tokens:ro
     env_file:
       - .env
     environment:
-      - JOBHAWK_DATABASE_URL=sqlite:///./data/jobhawk.db
-      - JOBHAWK_LOG_FILE=/app/logs/jobhawk-agent.log
+      - JOBFLOWTRACK_DATABASE_URL=sqlite:///./data/jobflowtrack.db
+      - JOBFLOWTRACK_LOG_FILE=/app/logs/jobflowtrack-agent.log
     depends_on:
       api:
         condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  jobhawk-data:
+  jobflowtrack-data:
     driver: local
-  jobhawk-resumes:
+  jobflowtrack-resumes:
     driver: local
-  jobhawk-backups:
+  jobflowtrack-backups:
     driver: local
-  jobhawk-logs:
+  jobflowtrack-logs:
     driver: local

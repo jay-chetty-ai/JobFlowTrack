@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from db.database import get_db
 
-logger = logging.getLogger("jobhawk.api.health")
+logger = logging.getLogger("jobflowtrack.api.health")
 
 router = APIRouter(tags=["health"])
 

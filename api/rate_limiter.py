@@ -15,7 +15,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-logger = logging.getLogger("jobhawk.api.ratelimit")
+logger = logging.getLogger("jobflowtrack.api.ratelimit")
 
 
 @dataclass

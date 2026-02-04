@@ -12,7 +12,7 @@ from components.score_card import render_score_card
 
 API_BASE = "http://localhost:8000/api/v1"
 
-st.set_page_config(page_title="ATS Scorer - JobHawk", page_icon="🎯", layout="wide")
+st.set_page_config(page_title="ATS Scorer - JobFlowTrack", page_icon="🎯", layout="wide")
 st.title("🎯 ATS Resume Scorer")
 st.caption("Score your resume against a job description to predict ATS pass-through likelihood.")
 

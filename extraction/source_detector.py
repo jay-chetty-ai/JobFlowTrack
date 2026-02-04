@@ -4,7 +4,7 @@ import logging
 from urllib.parse import urlparse
 from typing import Optional
 
-logger = logging.getLogger("jobhawk.extraction.source_detector")
+logger = logging.getLogger("jobflowtrack.extraction.source_detector")
 
 # Domain to source mapping based on PLAN2.md specification
 DOMAIN_SOURCE_MAP = {

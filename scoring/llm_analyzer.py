@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from providers.base import LLMProvider
 
-logger = logging.getLogger("jobhawk.scoring.llm")
+logger = logging.getLogger("jobflowtrack.scoring.llm")
 
 
 @dataclass
